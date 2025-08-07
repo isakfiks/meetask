@@ -22,8 +22,17 @@ export async function POST(req: Request) {
       return Response.json({ error: 'Transcript is required' }, { status: 400 })
     }
 
+    // Check if Google API key is available
+    if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
+      console.error('GOOGLE_GENERATIVE_AI_API_KEY is not set')
+      return Response.json(
+        { error: 'API configuration error' },
+        { status: 500 }
+      )
+    }
+
     const result = await generateObject({
-      model: google('gemini-2.5-flash'),
+      model: google('gemini-1.5-flash'),
       schema: TasksSchema,
       prompt: `
         Analyze the following meeting transcript and extract actionable tasks. 
@@ -50,6 +59,10 @@ export async function POST(req: Request) {
     return Response.json(result.object)
   } catch (error) {
     console.error('Error extracting tasks:', error)
+    console.error('Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return Response.json(
       { error: 'Failed to extract tasks from transcript' },
       { status: 500 }
